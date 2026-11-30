@@ -32,6 +32,7 @@ export function ContentDetail({
   partExtras,
   partnerName,
   together = false,
+  wishToggles,
 }: {
   content: ContentView;
   imageSrc?: string;
@@ -50,6 +51,8 @@ export function ContentDetail({
   // Opened from the couple page: "함께 봤어요" starts checked, and stays so
   // across season links.
   together?: boolean;
+  // Wish buttons shown under the title, composed by the page.
+  wishToggles?: React.ReactNode;
 }) {
   const keep = (href: string) => (together ? withTogether(href) : href);
   const watchedEpisodes = [
@@ -92,6 +95,7 @@ export function ContentDetail({
           {progress.kind === "series" && (
             <ProgressBar label={progressLabel(progress) ?? ""} percent={progress.percent} />
           )}
+          {wishToggles}
         </div>
       </div>
 

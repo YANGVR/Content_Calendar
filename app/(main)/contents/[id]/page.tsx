@@ -9,6 +9,7 @@ import { addRecords } from "@/lib/records/actions";
 import { getEpisodeOptions } from "@/lib/records/episode-options";
 import { listRecordsForContent } from "@/lib/records/queries";
 import { withTogether } from "@/lib/records/together";
+import { WishToggles } from "@/lib/wishes/wish-toggles";
 
 export default async function ContentPage({
   params,
@@ -39,6 +40,9 @@ export default async function ContentPage({
       imageSrc={contentImageSrc(content, imageUrls)}
       options={options}
       records={records}
+      wishToggles={
+        <WishToggles content={content} hasRecords={records.length > 0} hasPartner={!!partner} />
+      }
       recordAction={addRecords.bind(null, content.id)}
       seasonHref={(s) => `/contents/${content.id}?season=${s}`}
       partnerName={partner?.nickname}

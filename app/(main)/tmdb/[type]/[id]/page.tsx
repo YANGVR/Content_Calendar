@@ -12,6 +12,7 @@ import {
 import { getPartner } from "@/lib/couple/queries";
 import { addTmdbRecords } from "@/lib/records/actions";
 import { withTogether } from "@/lib/records/together";
+import { WishToggles } from "@/lib/wishes/wish-toggles";
 import { editionPath, editionsOf } from "@/lib/tmdb/editions";
 import { getEpisodeOptions } from "@/lib/records/episode-options";
 import { listRecordsForContent } from "@/lib/records/queries";
@@ -66,6 +67,9 @@ export default async function TmdbContentPage({
       imageSrc={posterUrl(content.poster_path, "w342")}
       options={options}
       records={records}
+      wishToggles={
+        <WishToggles content={content} hasRecords={records.length > 0} hasPartner={!!partner} />
+      }
       partnerName={partner?.nickname}
       together={!!together}
       recordAction={addTmdbRecords.bind(null, type, tmdbId, null)}

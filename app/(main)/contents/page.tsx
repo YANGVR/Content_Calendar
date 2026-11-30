@@ -12,6 +12,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeleteContentButton } from "@/lib/contents/delete-content-button";
 import { contentImageSrc } from "@/lib/contents/image";
 import { countByKind, KindFilter, parseKind } from "@/lib/contents/kind-filter";
@@ -23,12 +24,16 @@ import {
 } from "@/lib/contents/queries";
 import { Thumbnail } from "@/lib/contents/thumbnail";
 import { contentProgressLabels } from "@/lib/records/content-progress";
+import { listMyWishes } from "@/lib/wishes/queries";
+import { WishList } from "@/lib/wishes/wish-list";
 
 export default async function ContentsPage({ searchParams }: PageProps<"/contents">) {
   const kind = parseKind((await searchParams).kind);
-  const all = await listMyContents();
+  const [all, wishes] = await Promise.all([listMyContents(), listMyWishes()]);
   const contents = kind ? all.filter((c) => c.kind === kind) : all;
-  const imageUrls = await signImageUrls(contents.map((c) => c.image_path));
+  const imageUrls = await signImageUrls(
+    [...contents, ...wishes].map((c) => c.image_path),
+  );
   const progressById = new Map(
     await Promise.all(
       contents.map(
@@ -46,45 +51,63 @@ export default async function ContentsPage({ searchParams }: PageProps<"/content
         </Link>
       </div>
 
-      {all.length > 0 && (
-        <KindFilter
-          current={kind}
-          counts={countByKind(all)}
-          hrefFor={(k) => hrefWith("/contents", { kind: k })}
-        />
-      )}
+      <Tabs defaultValue="contents">
+        <TabsList>
+          <TabsTrigger value="contents">콘텐츠</TabsTrigger>
+          <TabsTrigger value="wishes">찜 {wishes.length}</TabsTrigger>
+        </TabsList>
 
-      {all.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FilmIcon />
-            </EmptyMedia>
-            <EmptyTitle>아직 내 콘텐츠가 없어요</EmptyTitle>
-            <EmptyDescription>
-              작품을 검색해 기록하거나, 없는 작품은 직접 추가해 보세요.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Link href="/search" className={buttonVariants()}>
-              작품 검색
-            </Link>
-          </EmptyContent>
-        </Empty>
-      ) : contents.length === 0 ? (
-        <p className="text-sm text-muted-foreground">이 종류의 콘텐츠가 없어요.</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {contents.map((content) => (
-            <ContentRow
-              key={content.id}
-              content={content}
-              imageSrc={contentImageSrc(content, imageUrls)}
-              progresses={progressById.get(content.id) ?? []}
+        <TabsContent value="contents" className="flex flex-col gap-8 pt-4">
+          {all.length > 0 && (
+            <KindFilter
+              current={kind}
+              counts={countByKind(all)}
+              hrefFor={(k) => hrefWith("/contents", { kind: k })}
             />
-          ))}
-        </ul>
-      )}
+          )}
+
+          {all.length === 0 ? (
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FilmIcon />
+                </EmptyMedia>
+                <EmptyTitle>아직 내 콘텐츠가 없어요</EmptyTitle>
+                <EmptyDescription>
+                  작품을 검색해 기록하거나, 없는 작품은 직접 추가해 보세요.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Link href="/search" className={buttonVariants()}>
+                  작품 검색
+                </Link>
+              </EmptyContent>
+            </Empty>
+          ) : contents.length === 0 ? (
+            <p className="text-sm text-muted-foreground">이 종류의 콘텐츠가 없어요.</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {contents.map((content) => (
+                <ContentRow
+                  key={content.id}
+                  content={content}
+                  imageSrc={contentImageSrc(content, imageUrls)}
+                  progresses={progressById.get(content.id) ?? []}
+                />
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+
+        <TabsContent value="wishes" className="pt-4">
+          <WishList
+            contents={wishes}
+            imageUrls={imageUrls}
+            hrefFor={(c) => `/contents/${c.id}`}
+            emptyHint="작품 화면에서 '찜'을 누르면 여기에 모여요."
+          />
+        </TabsContent>
+      </Tabs>
     </>
   );
 }

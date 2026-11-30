@@ -27,6 +27,8 @@ import { RecordItem } from "@/lib/records/record-item";
 import { RecordsCalendar } from "@/lib/records/records-calendar";
 import { withTogether } from "@/lib/records/together";
 import { partEpisodeLabel } from "@/lib/tmdb/season-parts";
+import { listCoupleWishes } from "@/lib/wishes/queries";
+import { WishList } from "@/lib/wishes/wish-list";
 
 const FAILURES: Record<string, string> = {
   request: "연인 요청을 보내지 못했어요. 이미 연인이 있거나 요청이 오가는 중일 수 있어요.",
@@ -136,8 +138,10 @@ function Connect({
 }
 
 async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
-  const records = await listCoupleRecords();
-  const imageUrls = await signImageUrls(records.map((r) => r.content.image_path));
+  const [records, wishes] = await Promise.all([listCoupleRecords(), listCoupleWishes()]);
+  const imageUrls = await signImageUrls(
+    [...records.map((r) => r.content), ...wishes].map((c) => c.image_path),
+  );
 
   const byContent = new Map<string, { content: Content; records: WatchRecord[] }>();
   for (const record of records) {
@@ -176,6 +180,21 @@ async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
   // Year-only and undated records, so every one can still be opened.
   const others = records.filter((r) => r.watched_precision === "year" || r.watched_on === null);
 
+  const noRecords = (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <HeartIcon />
+        </EmptyMedia>
+        <EmptyTitle>아직 함께 본 기록이 없어요</EmptyTitle>
+        <EmptyDescription>
+          작품을 기록할 때 &quot;함께 봤어요&quot;를 고르면 여기에 모여요.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+  const empty = records.length === 0;
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -187,27 +206,18 @@ async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
         </Link>
       </div>
 
-      {records.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <HeartIcon />
-            </EmptyMedia>
-            <EmptyTitle>아직 함께 본 기록이 없어요</EmptyTitle>
-            <EmptyDescription>
-              작품을 기록할 때 &quot;함께 봤어요&quot;를 고르면 여기에 모여요.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <Tabs defaultValue="calendar">
-          <TabsList>
-            <TabsTrigger value="calendar">달력</TabsTrigger>
-            <TabsTrigger value="list">목록</TabsTrigger>
-            <TabsTrigger value="contents">콘텐츠 {contents.length}</TabsTrigger>
-          </TabsList>
+      <Tabs defaultValue="calendar">
+        <TabsList>
+          <TabsTrigger value="calendar">달력</TabsTrigger>
+          <TabsTrigger value="list">목록</TabsTrigger>
+          <TabsTrigger value="contents">콘텐츠 {contents.length}</TabsTrigger>
+          <TabsTrigger value="wishes">찜 {wishes.length}</TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="calendar" className="pt-4">
+        <TabsContent value="calendar" className="pt-4">
+          {empty ? (
+            noRecords
+          ) : (
             <RecordsCalendar
               records={records.filter((r) => r.watched_precision === "day")}
               imageUrls={Object.fromEntries(imageUrls)}
@@ -215,52 +225,63 @@ async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
               today={todayInKorea()}
               hrefBase="/couple/records"
             />
-          </TabsContent>
+          )}
+        </TabsContent>
 
-          <TabsContent value="list" className="flex flex-col gap-6 pt-4">
-            {dayGroups.map((group) => (
-              <section key={group.key} className="flex flex-col gap-2">
-                <h2 className="text-sm font-medium text-muted-foreground">{group.label}</h2>
-                <ul className="flex flex-col gap-1">{group.items.map((r) => item(r))}</ul>
-              </section>
-            ))}
-            {others.length > 0 && (
-              <section className="flex flex-col gap-2">
-                <h2 className="text-sm font-medium text-muted-foreground">기타</h2>
-                <ul className="flex flex-col gap-1">
-                  {others.map((r) =>
-                    item(r, r.watched_on ? `${r.watched_on.slice(0, 4)}년` : undefined),
-                  )}
-                </ul>
-              </section>
-            )}
-          </TabsContent>
+        <TabsContent value="list" className="flex flex-col gap-6 pt-4">
+          {empty && noRecords}
+          {dayGroups.map((group) => (
+            <section key={group.key} className="flex flex-col gap-2">
+              <h2 className="text-sm font-medium text-muted-foreground">{group.label}</h2>
+              <ul className="flex flex-col gap-1">{group.items.map((r) => item(r))}</ul>
+            </section>
+          ))}
+          {others.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-sm font-medium text-muted-foreground">기타</h2>
+              <ul className="flex flex-col gap-1">
+                {others.map((r) =>
+                  item(r, r.watched_on ? `${r.watched_on.slice(0, 4)}년` : undefined),
+                )}
+              </ul>
+            </section>
+          )}
+        </TabsContent>
 
-          <TabsContent value="contents" className="pt-4">
-            <ul className="flex flex-col gap-1">
-              {contents.map(({ content, progresses }) => (
-                <li key={content.id}>
-                  <Link
-                    href={withTogether(`/contents/${content.id}`)}
-                    className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted"
-                  >
-                    <Thumbnail src={contentImageSrc(content, imageUrls)} alt={content.title} />
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <span className="truncate font-medium">{content.title}</span>
-                      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                        <Badge variant="secondary">{CONTENT_KIND_LABELS[content.kind]}</Badge>
-                        {progresses.map((label) => (
-                          <span key={label}>{label}</span>
-                        ))}
-                      </div>
+        <TabsContent value="contents" className="pt-4">
+          {empty && noRecords}
+          <ul className="flex flex-col gap-1">
+            {contents.map(({ content, progresses }) => (
+              <li key={content.id}>
+                <Link
+                  href={withTogether(`/contents/${content.id}`)}
+                  className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted"
+                >
+                  <Thumbnail src={contentImageSrc(content, imageUrls)} alt={content.title} />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="truncate font-medium">{content.title}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <Badge variant="secondary">{CONTENT_KIND_LABELS[content.kind]}</Badge>
+                      {progresses.map((label) => (
+                        <span key={label}>{label}</span>
+                      ))}
                     </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </TabsContent>
-        </Tabs>
-      )}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </TabsContent>
+
+        <TabsContent value="wishes" className="pt-4">
+          <WishList
+            contents={wishes}
+            imageUrls={imageUrls}
+            hrefFor={(c) => withTogether(`/contents/${c.id}`)}
+            emptyHint="작품 화면에서 '연인 찜'을 누르면 두 사람의 목록에 담겨요."
+          />
+        </TabsContent>
+      </Tabs>
     </>
   );
 }
