@@ -12,29 +12,11 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import type { TmdbType } from "@/lib/tmdb/classify";
 
-import { isIsoDate, todayInKorea, type WatchedPrecision } from "./dates";
 import { getEpisodeOptions } from "./episode-options";
 import { parseEpisodes } from "./episodes";
+import { DATE_ERROR, readWatched, type Watched } from "./watched-input";
 
 export type RecordFormState = { error?: string; savedAt?: number };
-
-type Watched = { watched_on: string | null; watched_precision: WatchedPrecision };
-
-// Reads the date field: a full date, just a year, or none ("기타").
-function readWatched(formData: FormData): Watched | undefined {
-  const mode = String(formData.get("date_mode") ?? "day");
-  if (mode === "none") return { watched_on: null, watched_precision: "day" };
-  if (mode === "year") {
-    const year = Number(formData.get("watched_year"));
-    const thisYear = Number(todayInKorea().slice(0, 4));
-    if (!Number.isInteger(year) || year < 1900 || year > thisYear) return undefined;
-    return { watched_on: `${year}-01-01`, watched_precision: "year" };
-  }
-  const date = String(formData.get("watched_on") ?? "");
-  return isIsoDate(date) ? { watched_on: date, watched_precision: "day" } : undefined;
-}
-
-const DATE_ERROR = "시청일이나 연도를 입력하거나 '기타'를 선택해 주세요.";
 
 function readSeason(formData: FormData) {
   const season = Number(formData.get("season"));
@@ -77,8 +59,17 @@ async function readNewRecords(
 }
 
 // Saves records; recording a movie or episode again overwrites its date.
-async function insertRecords(contentId: string, rows: RecordRow[]) {
+// "Together" records go through the couple function, which also adds them to
+// the partner and keeps either side's earlier date.
+async function insertRecords(contentId: string, rows: RecordRow[], together: boolean) {
   const supabase = await createClient();
+  if (together) {
+    const { error } = await supabase.rpc("add_couple_records", {
+      p_content_id: contentId,
+      p_records: rows,
+    });
+    return error;
+  }
   const { error } = await supabase
     .from("watch_records")
     .upsert(
@@ -88,10 +79,13 @@ async function insertRecords(contentId: string, rows: RecordRow[]) {
   return error;
 }
 
+const readTogether = (formData: FormData) => formData.get("together") === "on";
+
 function revalidateRecordViews(contentId: string) {
   revalidatePath("/records");
   revalidatePath("/contents");
   revalidatePath(`/contents/${contentId}`);
+  revalidatePath("/couple");
 }
 
 export async function addRecords(
@@ -105,7 +99,7 @@ export async function addRecords(
   const result = await readNewRecords(content, formData);
   if ("error" in result) return result;
 
-  const error = await insertRecords(contentId, result.rows);
+  const error = await insertRecords(contentId, result.rows, readTogether(formData));
   if (error) return { error: `기록하지 못했습니다. (${error.message})` };
 
   revalidateRecordViews(contentId);
@@ -130,7 +124,7 @@ export async function addTmdbRecords(
   const content = await ensureTmdbContent(type, tmdbId, season);
   if (!content) return { error: "콘텐츠를 저장하지 못했습니다." };
 
-  const error = await insertRecords(content.id, result.rows);
+  const error = await insertRecords(content.id, result.rows, readTogether(formData));
   if (error) return { error: `기록하지 못했습니다. (${error.message})` };
 
   revalidateRecordViews(content.id);

@@ -8,6 +8,7 @@ const MENU = [
   { href: "/search", label: "검색" },
   { href: "/contents", label: "내 콘텐츠" },
   { href: "/friends", label: "친구" },
+  { href: "/couple", label: "연인" },
   { href: "/settings", label: "설정" },
 ];
 

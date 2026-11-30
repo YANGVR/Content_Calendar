@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 
 import { ContentDetail } from "@/lib/contents/content-detail";
 import { tmdbPath, viewTmdbContent } from "@/lib/contents/tmdb-content";
+import { getPartner } from "@/lib/couple/queries";
 import { addTmdbRecords } from "@/lib/records/actions";
+import { withTogether } from "@/lib/records/together";
 import { getContentParts, getEpisodeOptions } from "@/lib/records/episode-options";
 import { editionFor, editionPath } from "@/lib/tmdb/editions";
 import { listRecordsForContent } from "@/lib/records/queries";
@@ -13,6 +15,7 @@ import { posterUrl, regularSeasons } from "@/lib/tmdb/classify";
 // One season (기수) of a multi-season anime, recorded as its own content.
 export default async function TmdbSeasonPage({
   params,
+  searchParams,
 }: PageProps<"/tmdb/[type]/[id]/[season]">) {
   const { type, id, season: seasonParam } = await params;
   const tmdbId = Number(id);
@@ -27,9 +30,13 @@ export default async function TmdbSeasonPage({
   ]);
   if (!content) notFound();
 
-  const [records, options] = await Promise.all([
+  const together = !!(await searchParams).together;
+  const keep = (href: string) => (together ? withTogether(href) : href);
+
+  const [records, options, partner] = await Promise.all([
     content.id ? listRecordsForContent(content.id) : [],
     getEpisodeOptions(content),
+    getPartner(),
   ]);
   const siblings = regularSeasons(details?.seasons ?? []).map(
     (s) => s.season_number,
@@ -44,18 +51,18 @@ export default async function TmdbSeasonPage({
         <SeasonPicker
           seasons={baseParts.map((p) => p.number)}
           current={null}
-          hrefFor={(p) => `${tmdbPath("tv", edition.baseId, null)}?part=${p}`}
+          hrefFor={(p) => keep(`${tmdbPath("tv", edition.baseId, null)}?part=${p}`)}
           label={(n) => `${n}기`}
           ariaLabel="기수"
           extras={[
-            { label: edition.label, href: editionPath(edition), after: edition.basePart, active: true },
+            { label: edition.label, href: keep(editionPath(edition)), after: edition.basePart, active: true },
           ]}
         />
       ) : (
         <SeasonPicker
           seasons={siblings}
           current={season}
-          hrefFor={(s) => tmdbPath("tv", tmdbId, s)}
+          hrefFor={(s) => keep(tmdbPath("tv", tmdbId, s))}
           label={(s) => `${s}기`}
           ariaLabel="기수"
         />
@@ -65,6 +72,8 @@ export default async function TmdbSeasonPage({
         imageSrc={posterUrl(content.poster_path, "w342")}
         options={options}
         records={records}
+        partnerName={partner?.nickname}
+        together={together}
         recordAction={addTmdbRecords.bind(null, "tv", tmdbId, season)}
         seasonHref={() => tmdbPath("tv", tmdbId, season)}
       />

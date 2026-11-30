@@ -12,6 +12,7 @@ import { episodeLabel } from "@/lib/records/episodes";
 import { computeProgress, computeSeasonProgress, progressLabel } from "@/lib/records/progress";
 import type { WatchRecord } from "@/lib/records/queries";
 import { SeasonPicker } from "@/lib/records/season-picker";
+import { withTogether } from "@/lib/records/together";
 
 import { CONTENT_KIND_LABELS } from "./kinds";
 import type { ContentView } from "./queries";
@@ -29,6 +30,8 @@ export function ContentDetail({
   seasonHref,
   partHref,
   partExtras,
+  partnerName,
+  together = false,
 }: {
   content: ContentView;
   imageSrc?: string;
@@ -43,7 +46,12 @@ export function ContentDetail({
   partHref?: (part: number) => string;
   // Extra buttons in the part row, e.g. "1기 감독판".
   partExtras?: { label: string; href: string; after: number }[];
+  partnerName?: string;
+  // Opened from the couple page: "함께 봤어요" starts checked, and stays so
+  // across season links.
+  together?: boolean;
 }) {
+  const keep = (href: string) => (together ? withTogether(href) : href);
   const watchedEpisodes = [
     ...new Set(
       records
@@ -111,16 +119,16 @@ export function ContentDetail({
         <SeasonPicker
           seasons={options.seasons}
           current={options.season}
-          hrefFor={seasonHref}
+          hrefFor={(s) => keep(seasonHref(s))}
         />
         {options.parts && partHref && (
           <SeasonPicker
             seasons={options.parts.map((p) => p.number)}
             current={options.part?.number ?? null}
-            hrefFor={partHref}
+            hrefFor={(p) => keep(partHref(p))}
             label={(n) => `${n}기`}
             ariaLabel="기수"
-            extras={partExtras}
+            extras={partExtras?.map((e) => ({ ...e, href: keep(e.href) }))}
           />
         )}
         {unrecordable ? (
@@ -136,6 +144,8 @@ export function ContentDetail({
             watchedEpisodes={watchedEpisodes}
             episodeOffset={options.part ? options.part.start - 1 : 0}
             part={options.part?.number}
+            partnerName={partnerName}
+            togetherByDefault={together}
           />
         )}
       </section>

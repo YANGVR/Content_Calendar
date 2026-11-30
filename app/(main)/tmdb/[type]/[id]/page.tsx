@@ -9,7 +9,9 @@ import {
   tmdbPath,
   viewTmdbContent,
 } from "@/lib/contents/tmdb-content";
+import { getPartner } from "@/lib/couple/queries";
 import { addTmdbRecords } from "@/lib/records/actions";
+import { withTogether } from "@/lib/records/together";
 import { editionPath, editionsOf } from "@/lib/tmdb/editions";
 import { getEpisodeOptions } from "@/lib/records/episode-options";
 import { listRecordsForContent } from "@/lib/records/queries";
@@ -29,7 +31,7 @@ export default async function TmdbContentPage({
   searchParams,
 }: PageProps<"/tmdb/[type]/[id]">) {
   const { type, id } = await params;
-  const { season, part } = await searchParams;
+  const { season, part, together } = await searchParams;
   const tmdbId = Number(id);
   if (!isTmdbType(type) || !Number.isInteger(tmdbId)) notFound();
 
@@ -46,14 +48,16 @@ export default async function TmdbContentPage({
           title={details.title}
           seasons={regularSeasons(details.seasons)}
           fallbackPoster={details.posterPath}
+          together={!!together}
         />
       );
     }
   }
 
-  const [records, options] = await Promise.all([
+  const [records, options, partner] = await Promise.all([
     content.id ? listRecordsForContent(content.id) : [],
     getEpisodeOptions(content, Number(season) || undefined, Number(part) || undefined),
+    getPartner(),
   ]);
 
   return (
@@ -62,6 +66,8 @@ export default async function TmdbContentPage({
       imageSrc={posterUrl(content.poster_path, "w342")}
       options={options}
       records={records}
+      partnerName={partner?.nickname}
+      together={!!together}
       recordAction={addTmdbRecords.bind(null, type, tmdbId, null)}
       seasonHref={(s) => `${tmdbPath(type, tmdbId, null)}?season=${s}`}
       partHref={(p) => `${tmdbPath(type, tmdbId, null)}?part=${p}`}
@@ -79,11 +85,13 @@ function SeasonChooser({
   title,
   seasons,
   fallbackPoster,
+  together,
 }: {
   tmdbId: number;
   title: string;
   seasons: ReturnType<typeof regularSeasons>;
   fallbackPoster: string | null;
+  together: boolean;
 }) {
   return (
     <>
@@ -100,10 +108,11 @@ function SeasonChooser({
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-5">
         {seasons.map((season) => {
           const src = posterUrl(season.poster_path ?? fallbackPoster, "w342");
+          const href = tmdbPath("tv", tmdbId, season.season_number);
           return (
             <li key={season.season_number}>
               <Link
-                href={tmdbPath("tv", tmdbId, season.season_number)}
+                href={together ? withTogether(href) : href}
                 className="group flex flex-col gap-2"
               >
                 <div className="aspect-[2/3] w-full overflow-hidden rounded-lg bg-muted">

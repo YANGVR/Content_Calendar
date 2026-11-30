@@ -14,6 +14,7 @@ export function RecordItem({
   dateLabel,
   episodeText,
   linkable = true,
+  href,
 }: {
   record: WatchRecord;
   imageUrl?: string;
@@ -23,6 +24,8 @@ export function RecordItem({
   episodeText?: string;
   // False on a friend's page: their contents are not yours to open.
   linkable?: boolean;
+  // Where the row leads instead of the content page.
+  href?: string;
 }) {
   const body = (
     <>
@@ -46,7 +49,7 @@ export function RecordItem({
     <li>
       {linkable ? (
         <Link
-          href={`/contents/${record.content_id}`}
+          href={href ?? `/contents/${record.content_id}`}
           className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted"
         >
           {body}

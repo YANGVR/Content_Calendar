@@ -21,6 +21,7 @@ import {
   type Content,
 } from "@/lib/contents/queries";
 import { Thumbnail } from "@/lib/contents/thumbnail";
+import { withTogether } from "@/lib/records/together";
 import {
   expandAnimeSeasons,
   searchTmdb,
@@ -32,7 +33,8 @@ const ROW =
   "flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted";
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
-  const { q } = await searchParams;
+  const { q, together } = await searchParams;
+  const keep = (href: string) => (together ? withTogether(href) : href);
   const query = (typeof q === "string" ? q : "").trim();
 
   let mine: Content[] = [];
@@ -54,7 +56,13 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">콘텐츠 검색</h1>
+      {together && (
+        <p className="text-sm text-muted-foreground">
+          작품을 고르면 &quot;함께 봤어요&quot;가 선택된 상태로 기록해요.
+        </p>
+      )}
       <form action="/search" className="flex gap-2">
+        {together && <input type="hidden" name="together" value="1" />}
         <Input
           name="q"
           defaultValue={query}
@@ -84,7 +92,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <ul className="flex flex-col gap-1">
             {mine.map((content) => (
               <li key={content.id}>
-                <Link href={`/contents/${content.id}`} className={ROW}>
+                <Link href={keep(`/contents/${content.id}`)} className={ROW}>
                   <Thumbnail
                     src={contentImageSrc(content, imageUrls)}
                     alt={content.title}
@@ -106,7 +114,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <ul className="flex flex-col gap-1">
             {tmdb.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className={ROW}>
+                <Link href={keep(item.href)} className={ROW}>
                   <Thumbnail src={posterUrl(item.posterPath)} alt={item.title} />
                   <ResultText
                     title={item.title}

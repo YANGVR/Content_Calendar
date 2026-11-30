@@ -4,7 +4,8 @@ import { useActionState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 
 import type { RecordFormState } from "./actions";
 import { DateField } from "./date-field";
@@ -18,6 +19,8 @@ export function AddRecordForm({
   watchedEpisodes,
   episodeOffset = 0,
   part,
+  partnerName,
+  togetherByDefault = false,
 }: {
   // Server action bound to the content (saved or TMDB) being recorded.
   action: (state: RecordFormState, formData: FormData) => Promise<RecordFormState>;
@@ -30,6 +33,9 @@ export function AddRecordForm({
   episodeOffset?: number;
   // Display-only part (기수) being shown, sent back for validation.
   part?: number;
+  // Set when the user has a partner; offers recording it for both.
+  partnerName?: string;
+  togetherByDefault?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<
     RecordFormState,
@@ -57,6 +63,19 @@ export function AddRecordForm({
           />
         )}
         <DateField key={`date-${state.savedAt ?? 0}`} defaultDate={today} />
+        {partnerName && (
+          <Field orientation="horizontal">
+            <Checkbox
+              key={`together-${state.savedAt ?? 0}`}
+              id="together"
+              name="together"
+              defaultChecked={togetherByDefault}
+            />
+            <FieldLabel htmlFor="together" className="font-normal">
+              {partnerName}님과 함께 봤어요
+            </FieldLabel>
+          </Field>
+        )}
       </FieldGroup>
       <Button type="submit" className="self-start" disabled={pending}>
         기록하기
