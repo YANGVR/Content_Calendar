@@ -127,7 +127,7 @@ export async function ensureTmdbContent(
     .from("contents")
     .upsert(
       { ...fields, owner_id: userId },
-      { onConflict: "owner_id,tmdb_type,tmdb_id,tmdb_season" },
+      { onConflict: "owner_id,tmdb_type,tmdb_id,tmdb_season,custom_key" },
     )
     .select(CONTENT_COLUMNS)
     .single<Content>();
