@@ -17,7 +17,6 @@ import { CONTENT_KIND_LABELS } from "@/lib/contents/kinds";
 import { signImageUrls, type Content } from "@/lib/contents/queries";
 import { Thumbnail } from "@/lib/contents/thumbnail";
 import { acceptPartner, removeCouple, requestPartner } from "@/lib/couple/actions";
-import { ConfirmButton } from "@/lib/couple/confirm-button";
 import { getCoupleState, listCoupleRecords, type CoupleRequest } from "@/lib/couple/queries";
 import { contentProgressLabels } from "@/lib/records/content-progress";
 import { todayInKorea } from "@/lib/records/dates";
@@ -183,17 +182,9 @@ async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
         <h1 className="text-2xl font-semibold tracking-tight">
           {couple.other.nickname}님과 함께
         </h1>
-        <div className="flex gap-2">
-          <ConfirmButton
-            label="연결 끊기"
-            title={`${couple.other.nickname}님과의 연결을 끊을까요?`}
-            description="연인란은 사라지고 되돌릴 수 없어요. 두 사람의 개인 기록은 그대로 남아요."
-            action={removeCouple.bind(null, couple.id)}
-          />
-          <Link href={withTogether("/search")} className={buttonVariants({ size: "sm" })}>
-            함께 본 기록 추가
-          </Link>
-        </div>
+        <Link href={withTogether("/search")} className={buttonVariants({ size: "sm" })}>
+          함께 본 기록 추가
+        </Link>
       </div>
 
       {records.length === 0 ? (

@@ -15,8 +15,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-// A destructive couple action behind a confirmation, since it also changes
-// what the partner sees.
+// A destructive action behind a confirmation, for changes that also affect
+// what another user sees.
 export function ConfirmButton({
   label,
   title,

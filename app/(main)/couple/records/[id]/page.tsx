@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { deleteCoupleRecord, updateCoupleRecord } from "@/lib/couple/actions";
-import { ConfirmButton } from "@/lib/couple/confirm-button";
+import { ConfirmButton } from "@/components/confirm-button";
 import { EditCoupleRecordForm } from "@/lib/couple/edit-couple-record-form";
 import { listCoupleRecords } from "@/lib/couple/queries";
 import { todayInKorea } from "@/lib/records/dates";

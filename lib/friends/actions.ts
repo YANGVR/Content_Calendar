@@ -48,5 +48,6 @@ export async function acceptFriendRequest(friendshipId: string) {
 export async function removeFriendship(friendshipId: string) {
   const supabase = await createClient();
   await supabase.from("friendships").delete().eq("id", friendshipId);
-  revalidatePath("/friends");
+  // Unfriending also ends a couple, so settings and the couple page change too.
+  revalidatePath("/", "layout");
 }

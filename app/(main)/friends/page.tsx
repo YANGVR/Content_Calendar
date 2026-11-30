@@ -68,11 +68,7 @@ export default async function FriendsPage() {
           </Empty>
         ) : (
           friends.map((f) => (
-            <FriendRow key={f.id} friendship={f} href={`/friends/${f.other.username}`}>
-              <form action={removeFriendship.bind(null, f.id)}>
-                <Button type="submit" size="sm" variant="outline">친구 삭제</Button>
-              </form>
-            </FriendRow>
+            <FriendRow key={f.id} friendship={f} href={`/friends/${f.other.username}`} />
           ))
         )}
       </Section>
@@ -98,7 +94,7 @@ function FriendRow({
   friendship: Friendship;
   href?: string;
   note?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const { other } = friendship;
   const name = (
@@ -124,7 +120,7 @@ function FriendRow({
           <Badge variant="secondary">비공개</Badge>
         )}
       </div>
-      <div className="flex shrink-0 gap-2">{children}</div>
+      {children && <div className="flex shrink-0 gap-2">{children}</div>}
     </li>
   );
 }
