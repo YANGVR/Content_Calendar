@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { MainNav } from "./main-nav";
+
 const TMDB_LOGO =
   "https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg";
 
@@ -12,23 +14,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-semibold whitespace-nowrap">
             Content Calendar
           </Link>
-          <div className="flex gap-4 text-sm whitespace-nowrap text-muted-foreground">
-            <Link href="/records" className="hover:text-foreground">
-              기록
-            </Link>
-            <Link href="/search" className="hover:text-foreground">
-              검색
-            </Link>
-            <Link href="/contents" className="hover:text-foreground">
-              내 콘텐츠
-            </Link>
-            <Link href="/friends" className="hover:text-foreground">
-              친구
-            </Link>
-            <Link href="/settings" className="hover:text-foreground">
-              설정
-            </Link>
-          </div>
+          <MainNav />
         </nav>
       </header>
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6">
