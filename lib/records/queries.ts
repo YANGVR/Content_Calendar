@@ -42,7 +42,8 @@ export async function listRecordsForContent(contentId: string) {
     .select(RECORD_COLUMNS)
     .eq("user_id", await currentUserId())
     .eq("content_id", contentId)
-    .order("watched_on", { ascending: false, nullsFirst: true })
+    // Most recently added first; episodes added together share a timestamp.
+    .order("created_at", { ascending: false })
     .order("season", { ascending: false, nullsFirst: true })
     .order("episode", { ascending: false })
     .returns<WatchRecord[]>();
