@@ -2,7 +2,14 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 
-export type FilterChip = { key: string; label: string; href: string; active: boolean };
+export type FilterChip = {
+  key: string;
+  label: string;
+  href: string;
+  active: boolean;
+  // Decorative icon shown before the label.
+  icon?: React.ReactNode;
+};
 
 // A row of link chips that switch a list's filter or grouping via the URL.
 export function FilterChips({ label, chips }: { label: string; chips: FilterChip[] }) {
@@ -18,6 +25,7 @@ export function FilterChips({ label, chips }: { label: string; chips: FilterChip
             size: "sm",
           })}
         >
+          {chip.icon}
           {chip.label}
         </Link>
       ))}

@@ -2,6 +2,19 @@ import { FilterChips } from "@/components/filter-chips";
 
 import { CONTENT_KIND_LABELS, CONTENT_KINDS, isContentKind, type ContentKind } from "./kinds";
 
+export const KIND_EMOJI: Record<ContentKind, string> = {
+  movie: "🎬",
+  drama: "📺",
+  variety: "😆",
+  anime: "🐱",
+  other: "📦",
+};
+
+// Decorative: the chip's text already names the kind.
+function chipIcon(emoji: string) {
+  return <span aria-hidden>{emoji}</span>;
+}
+
 export function parseKind(value: string | string[] | undefined) {
   return typeof value === "string" && isContentKind(value) ? value : null;
 }
@@ -22,12 +35,19 @@ export function KindFilter({
     <FilterChips
       label="종류"
       chips={[
-        { key: "all", label: `전체 ${total}`, href: hrefFor(null), active: current === null },
+        {
+          key: "all",
+          label: `전체 ${total}`,
+          href: hrefFor(null),
+          active: current === null,
+          icon: chipIcon("🗂️"),
+        },
         ...CONTENT_KINDS.filter((kind) => counts[kind]).map((kind) => ({
           key: kind,
           label: `${CONTENT_KIND_LABELS[kind]} ${counts[kind]}`,
           href: hrefFor(kind),
           active: current === kind,
+          icon: chipIcon(KIND_EMOJI[kind]),
         })),
       ]}
     />

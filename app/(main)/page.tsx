@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { KIND_EMOJI } from "@/lib/contents/kind-filter";
 import { CONTENT_KIND_LABELS } from "@/lib/contents/kinds";
 import {
   expandAnimeSeasons,
@@ -34,6 +35,7 @@ export default async function HomePage() {
         <TabsList>
           {KINDS.map((kind) => (
             <TabsTrigger key={kind} value={kind}>
+              <span aria-hidden>{KIND_EMOJI[kind]}</span>
               {CONTENT_KIND_LABELS[kind]}
             </TabsTrigger>
           ))}

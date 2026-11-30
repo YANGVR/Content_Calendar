@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FilmIcon, StarIcon } from "lucide-react";
+import { BookmarkIcon, FilmIcon, LibraryIcon, StarIcon } from "lucide-react";
 
 import { hrefWith } from "@/components/filter-chips";
 import { Badge } from "@/components/ui/badge";
@@ -53,8 +53,14 @@ export default async function ContentsPage({ searchParams }: PageProps<"/content
 
       <Tabs defaultValue="contents">
         <TabsList>
-          <TabsTrigger value="contents">콘텐츠</TabsTrigger>
-          <TabsTrigger value="wishes">찜 {wishes.length}</TabsTrigger>
+          <TabsTrigger value="contents">
+            <LibraryIcon aria-hidden data-icon="inline-start" />
+            콘텐츠
+          </TabsTrigger>
+          <TabsTrigger value="wishes">
+            <BookmarkIcon aria-hidden data-icon="inline-start" />
+            찜 {wishes.length}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="contents" className="flex flex-col gap-8 pt-4">

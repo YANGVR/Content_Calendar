@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LockIcon, StarIcon } from "lucide-react";
+import { CalendarDaysIcon, LibraryIcon, ListIcon, LockIcon, StarIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -82,9 +82,18 @@ export default async function FriendPage({ params }: PageProps<"/friends/[userna
       {header}
       <Tabs defaultValue="records">
         <TabsList>
-          <TabsTrigger value="records">시청 기록</TabsTrigger>
-          <TabsTrigger value="calendar">달력</TabsTrigger>
-          <TabsTrigger value="contents">콘텐츠 {contents.length}</TabsTrigger>
+          <TabsTrigger value="records">
+            <ListIcon aria-hidden data-icon="inline-start" />
+            시청 기록
+          </TabsTrigger>
+          <TabsTrigger value="calendar">
+            <CalendarDaysIcon aria-hidden data-icon="inline-start" />
+            달력
+          </TabsTrigger>
+          <TabsTrigger value="contents">
+            <LibraryIcon aria-hidden data-icon="inline-start" />
+            콘텐츠 {contents.length}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="records" className="flex flex-col gap-6 pt-4">

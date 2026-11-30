@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HeartIcon } from "lucide-react";
+import { BookmarkIcon, CalendarDaysIcon, HeartIcon, LibraryIcon, ListIcon } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -208,10 +208,22 @@ async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
 
       <Tabs defaultValue="calendar">
         <TabsList>
-          <TabsTrigger value="calendar">달력</TabsTrigger>
-          <TabsTrigger value="list">목록</TabsTrigger>
-          <TabsTrigger value="contents">콘텐츠 {contents.length}</TabsTrigger>
-          <TabsTrigger value="wishes">찜 {wishes.length}</TabsTrigger>
+          <TabsTrigger value="calendar">
+            <CalendarDaysIcon aria-hidden data-icon="inline-start" />
+            달력
+          </TabsTrigger>
+          <TabsTrigger value="list">
+            <ListIcon aria-hidden data-icon="inline-start" />
+            목록
+          </TabsTrigger>
+          <TabsTrigger value="contents">
+            <LibraryIcon aria-hidden data-icon="inline-start" />
+            콘텐츠 {contents.length}
+          </TabsTrigger>
+          <TabsTrigger value="wishes">
+            <BookmarkIcon aria-hidden data-icon="inline-start" />
+            찜 {wishes.length}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="calendar" className="pt-4">

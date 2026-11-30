@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDaysIcon } from "lucide-react";
+import { CalendarDaysIcon, ListIcon } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -97,8 +97,14 @@ export default async function RecordsPage({ searchParams }: PageProps<"/records"
       ) : (
         <Tabs defaultValue="calendar">
           <TabsList>
-            <TabsTrigger value="calendar">달력</TabsTrigger>
-            <TabsTrigger value="list">목록</TabsTrigger>
+            <TabsTrigger value="calendar">
+              <CalendarDaysIcon aria-hidden data-icon="inline-start" />
+              달력
+            </TabsTrigger>
+            <TabsTrigger value="list">
+              <ListIcon aria-hidden data-icon="inline-start" />
+              목록
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="list" className="flex flex-col gap-6 pt-4">
             <FilterChips
