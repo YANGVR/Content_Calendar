@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookmarkIcon, CalendarDaysIcon, HeartIcon, LibraryIcon, ListIcon } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { hrefWith } from "@/components/filter-chips";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -13,7 +14,8 @@ import {
 } from "@/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { contentImageSrc } from "@/lib/contents/image";
-import { CONTENT_KIND_LABELS } from "@/lib/contents/kinds";
+import { countByKind, KindFilter, parseKind } from "@/lib/contents/kind-filter";
+import { CONTENT_KIND_LABELS, type ContentKind } from "@/lib/contents/kinds";
 import { signImageUrls, type Content } from "@/lib/contents/queries";
 import { Thumbnail } from "@/lib/contents/thumbnail";
 import { acceptPartner, removeCouple, requestPartner } from "@/lib/couple/actions";
@@ -37,7 +39,8 @@ const FAILURES: Record<string, string> = {
 
 // The couple page: connecting with a partner, then the records watched together.
 export default async function CouplePage({ searchParams }: PageProps<"/couple">) {
-  const { failed } = await searchParams;
+  const params = await searchParams;
+  const { failed } = params;
   const state = await getCoupleState();
   const failure = typeof failed === "string" ? FAILURES[failed] : undefined;
 
@@ -49,7 +52,7 @@ export default async function CouplePage({ searchParams }: PageProps<"/couple">)
         </Alert>
       )}
       {state.couple ? (
-        <CoupleSpace couple={state.couple} />
+        <CoupleSpace couple={state.couple} kind={parseKind(params.kind)} />
       ) : (
         <Connect
           incoming={state.incoming}
@@ -137,7 +140,13 @@ function Connect({
   );
 }
 
-async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
+async function CoupleSpace({
+  couple,
+  kind,
+}: {
+  couple: CoupleRequest;
+  kind: ContentKind | null;
+}) {
   const [records, wishes] = await Promise.all([listCoupleRecords(), listCoupleWishes()]);
   const imageUrls = await signImageUrls(
     [...records.map((r) => r.content), ...wishes].map((c) => c.image_path),
@@ -194,6 +203,8 @@ async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
     </Empty>
   );
   const empty = records.length === 0;
+  // The kind filter belongs to the contents tab only.
+  const shownContents = kind ? contents.filter((c) => c.content.kind === kind) : contents;
 
   return (
     <>
@@ -260,10 +271,18 @@ async function CoupleSpace({ couple }: { couple: CoupleRequest }) {
           )}
         </TabsContent>
 
-        <TabsContent value="contents" className="pt-4">
-          {empty && noRecords}
+        <TabsContent value="contents" className="flex flex-col gap-4 pt-4">
+          {empty ? (
+            noRecords
+          ) : (
+            <KindFilter
+              current={kind}
+              counts={countByKind(contents.map((c) => c.content))}
+              hrefFor={(k) => hrefWith("/couple", { kind: k })}
+            />
+          )}
           <ul className="flex flex-col gap-1">
-            {contents.map(({ content, progresses }) => (
+            {shownContents.map(({ content, progresses }) => (
               <li key={content.id}>
                 <Link
                   href={withTogether(`/contents/${content.id}`)}
