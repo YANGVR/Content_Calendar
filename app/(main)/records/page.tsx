@@ -12,8 +12,6 @@ import {
 } from "@/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { contentImageSrc } from "@/lib/contents/image";
-import { KindFilter, parseKind } from "@/lib/contents/kind-filter";
-import type { ContentKind } from "@/lib/contents/kinds";
 import { signImageUrls } from "@/lib/contents/queries";
 import { FilterChips, hrefWith } from "@/components/filter-chips";
 import { formatShortDate, todayInKorea } from "@/lib/records/dates";
@@ -26,16 +24,8 @@ import { RecordsCalendar } from "@/lib/records/records-calendar";
 
 export default async function RecordsPage({ searchParams }: PageProps<"/records">) {
   const params = await searchParams;
-  const kind = parseKind(params.kind);
   const period = parsePeriod(params.by) ?? "day";
-  const allRecords = await listMyDatedRecords();
-  const records = kind
-    ? allRecords.filter((r) => r.content.kind === kind)
-    : allRecords;
-  const counts: Partial<Record<ContentKind, number>> = {};
-  for (const r of allRecords) {
-    counts[r.content.kind] = (counts[r.content.kind] ?? 0) + 1;
-  }
+  const records = await listMyDatedRecords();
   const imageUrls = await signImageUrls(
     records.map((r) => r.content.image_path),
   );
@@ -58,7 +48,6 @@ export default async function RecordsPage({ searchParams }: PageProps<"/records"
     (r) => (period === "year" || r.watched_precision === "day" ? r.watched_on : null),
     period,
   );
-  const byParam = period === "day" ? null : period;
 
   return (
     <>
@@ -68,14 +57,6 @@ export default async function RecordsPage({ searchParams }: PageProps<"/records"
           기록 추가
         </Link>
       </div>
-
-      {allRecords.length > 0 && (
-        <KindFilter
-          current={kind}
-          counts={counts}
-          hrefFor={(k) => hrefWith("/records", { kind: k, by: byParam })}
-        />
-      )}
 
       {records.length === 0 ? (
         <Empty className="border">
@@ -112,7 +93,7 @@ export default async function RecordsPage({ searchParams }: PageProps<"/records"
               chips={PERIODS.map((p) => ({
                 key: p,
                 label: PERIOD_LABELS[p],
-                href: hrefWith("/records", { kind, by: p === "day" ? null : p }),
+                href: hrefWith("/records", { by: p === "day" ? null : p }),
                 active: p === period,
               }))}
             />
