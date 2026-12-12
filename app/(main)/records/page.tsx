@@ -19,6 +19,7 @@ import { groupByPeriod, parsePeriod, PERIOD_LABELS, PERIODS } from "@/lib/record
 import { listMyDatedRecords } from "@/lib/records/queries";
 import { getContentParts } from "@/lib/records/episode-options";
 import { RecordItem } from "@/lib/records/record-item";
+import { recordContentHref } from "@/lib/records/record-href";
 import { partEpisodeLabel } from "@/lib/tmdb/season-parts";
 import { RecordsCalendar } from "@/lib/records/records-calendar";
 
@@ -42,6 +43,11 @@ export default async function RecordsPage({ searchParams }: PageProps<"/records"
   for (const r of records) {
     const parts = partsById.get(r.content.id);
     if (parts && r.episode !== null) episodeTexts[r.id] = partEpisodeLabel(parts, r.episode);
+  }
+  // Rows open their content on the 기수 or season they belong to.
+  const hrefs: Record<string, string> = {};
+  for (const r of records) {
+    hrefs[r.id] = recordContentHref(r, partsById.get(r.content_id) ?? null);
   }
   const groups = groupByPeriod(
     records,
@@ -110,6 +116,7 @@ export default async function RecordsPage({ searchParams }: PageProps<"/records"
                       record={record}
                       imageUrl={contentImageSrc(record.content, imageUrls)}
                       episodeText={episodeTexts[record.id]}
+                      href={hrefs[record.id]}
                       dateLabel={
                         period === "day" || !record.watched_on
                           ? undefined
@@ -128,6 +135,7 @@ export default async function RecordsPage({ searchParams }: PageProps<"/records"
               records={records.filter((r) => r.watched_precision === "day")}
               imageUrls={Object.fromEntries(imageUrls)}
               episodeTexts={episodeTexts}
+              hrefs={hrefs}
               today={todayInKorea()}
             />
           </TabsContent>

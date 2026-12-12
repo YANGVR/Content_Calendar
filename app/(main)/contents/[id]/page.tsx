@@ -16,14 +16,18 @@ export default async function ContentPage({
   searchParams,
 }: PageProps<"/contents/[id]">) {
   const { id } = await params;
-  const { season, together } = await searchParams;
+  const { season, part, together } = await searchParams;
   const content = await getContent(id);
   if (!content) notFound();
 
   // TMDB titles have one page, keyed by their TMDB identity.
   if (content.source === "tmdb" && content.tmdb_type && content.tmdb_id) {
-    const query = typeof season === "string" ? `?season=${season}` : "";
-    const href = tmdbPath(content.tmdb_type, content.tmdb_id, content.tmdb_season) + query;
+    // Keep the season or 기수 the link points at.
+    const query = new URLSearchParams();
+    if (typeof season === "string") query.set("season", season);
+    if (typeof part === "string") query.set("part", part);
+    const queryText = query.size > 0 ? `?${query}` : "";
+    const href = tmdbPath(content.tmdb_type, content.tmdb_id, content.tmdb_season) + queryText;
     redirect(together ? withTogether(href) : href);
   }
 

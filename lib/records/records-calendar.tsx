@@ -19,6 +19,7 @@ export function RecordsCalendar({
   today,
   linkable = true,
   hrefBase,
+  hrefs,
 }: {
   records: WatchRecord[];
   imageUrls: Record<string, string>;
@@ -27,6 +28,8 @@ export function RecordsCalendar({
   linkable?: boolean;
   // When given, a row leads to `${hrefBase}/${record.id}`.
   hrefBase?: string;
+  // Per-record links (by record id), used before `hrefBase`.
+  hrefs?: Record<string, string>;
 }) {
   const groups = useMemo(() => groupByDate(records), [records]);
   const byDate = useMemo(
@@ -64,7 +67,7 @@ export function RecordsCalendar({
                 imageUrl={contentImageSrc(record.content, imageUrls)}
                 episodeText={episodeTexts[record.id]}
                 linkable={linkable}
-                href={hrefBase && `${hrefBase}/${record.id}`}
+                href={hrefs?.[record.id] ?? (hrefBase && `${hrefBase}/${record.id}`)}
               />
             ))}
           </ul>
