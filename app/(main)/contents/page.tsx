@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookmarkIcon, FilmIcon, LibraryIcon, StarIcon } from "lucide-react";
 
-import { hrefWith } from "@/components/filter-chips";
+import { FilterChips, hrefWith } from "@/components/filter-chips";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -22,24 +22,48 @@ import {
   signImageUrls,
   type ContentWithRecords,
 } from "@/lib/contents/queries";
+import { groupByLastWatchedYear } from "@/lib/contents/sort";
 import { Thumbnail } from "@/lib/contents/thumbnail";
 import { contentProgressLabels } from "@/lib/records/content-progress";
 import { listMyWishes } from "@/lib/wishes/queries";
 import { WishList } from "@/lib/wishes/wish-list";
 
 export default async function ContentsPage({ searchParams }: PageProps<"/contents">) {
-  const kind = parseKind((await searchParams).kind);
+  const params = await searchParams;
+  const kind = parseKind(params.kind);
+  const byYear = params.by === "year";
+  const byParam = byYear ? "year" : null;
+  // A picked year ("2026") or "none" for contents without a viewing date.
+  const yearParam = typeof params.year === "string" ? params.year : null;
+  const pickedYear = byYear && yearParam && /^(\d{4}|none)$/.test(yearParam) ? yearParam : null;
   const [all, wishes] = await Promise.all([listMyContents(), listMyWishes()]);
   const contents = kind ? all.filter((c) => c.kind === kind) : all;
   const imageUrls = await signImageUrls(
     [...contents, ...wishes].map((c) => c.image_path),
   );
+  const yearGroups = byYear ? groupByLastWatchedYear(contents) : [];
+  const shownGroups = pickedYear
+    ? yearGroups.filter((g) => (g.year ?? "none") === pickedYear)
+    : yearGroups;
   const progressById = new Map(
     await Promise.all(
       contents.map(
         async (c) => [c.id, await contentProgressLabels(c, c.watch_records)] as const,
       ),
     ),
+  );
+
+  const rows = (list: ContentWithRecords[]) => (
+    <ul className="flex flex-col gap-1">
+      {list.map((content) => (
+        <ContentRow
+          key={content.id}
+          content={content}
+          imageSrc={contentImageSrc(content, imageUrls)}
+          progresses={progressById.get(content.id) ?? []}
+        />
+      ))}
+    </ul>
   );
 
   return (
@@ -68,7 +92,26 @@ export default async function ContentsPage({ searchParams }: PageProps<"/content
             <KindFilter
               current={kind}
               counts={countByKind(all)}
-              hrefFor={(k) => hrefWith("/contents", { kind: k })}
+              hrefFor={(k) => hrefWith("/contents", { kind: k, by: byParam })}
+            />
+          )}
+          {all.length > 0 && (
+            <FilterChips
+              label="묶어 보기"
+              chips={[
+                {
+                  key: "all",
+                  label: "전체",
+                  href: hrefWith("/contents", { kind }),
+                  active: !byYear,
+                },
+                {
+                  key: "year",
+                  label: "연도별",
+                  href: hrefWith("/contents", { kind, by: "year" }),
+                  active: byYear,
+                },
+              ]}
             />
           )}
 
@@ -91,17 +134,46 @@ export default async function ContentsPage({ searchParams }: PageProps<"/content
             </Empty>
           ) : contents.length === 0 ? (
             <p className="text-sm text-muted-foreground">이 종류의 콘텐츠가 없어요.</p>
+          ) : byYear ? (
+            <>
+              <FilterChips
+                label="연도"
+                chips={[
+                  {
+                    key: "all",
+                    label: `전체 ${contents.length}`,
+                    href: hrefWith("/contents", { kind, by: "year" }),
+                    active: pickedYear === null,
+                  },
+                  ...yearGroups.map((group) => ({
+                    key: group.year ?? "none",
+                    label: `${group.year ? `${group.year}년` : "시청일 없음"} ${group.items.length}`,
+                    href: hrefWith("/contents", {
+                      kind,
+                      by: "year",
+                      year: group.year ?? "none",
+                    }),
+                    active: pickedYear === (group.year ?? "none"),
+                  })),
+                ]}
+              />
+              {shownGroups.length === 0 ? (
+                <p className="text-sm text-muted-foreground">이 해에 본 콘텐츠가 없어요.</p>
+              ) : (
+                shownGroups.map((group) => (
+                  <section key={group.year ?? "none"} className="flex flex-col gap-2">
+                    {!pickedYear && (
+                      <h2 className="text-sm font-medium text-muted-foreground">
+                        {group.year ? `${group.year}년` : "시청일 없음"} · {group.items.length}작품
+                      </h2>
+                    )}
+                    {rows(group.items)}
+                  </section>
+                ))
+              )}
+            </>
           ) : (
-            <ul className="flex flex-col gap-1">
-              {contents.map((content) => (
-                <ContentRow
-                  key={content.id}
-                  content={content}
-                  imageSrc={contentImageSrc(content, imageUrls)}
-                  progresses={progressById.get(content.id) ?? []}
-                />
-              ))}
-            </ul>
+            rows(contents)
           )}
         </TabsContent>
 
