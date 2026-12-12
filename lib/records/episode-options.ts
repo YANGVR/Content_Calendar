@@ -1,7 +1,7 @@
 import type { ContentView } from "@/lib/contents/queries";
 import { getSeasonParts, getTmdbDetails, getTmdbSeasonEpisodes } from "@/lib/tmdb/api";
 import { regularSeasons } from "@/lib/tmdb/classify";
-import { partOf, type SeasonPart } from "@/lib/tmdb/season-parts";
+import { partOf, sectionsOf, type PartSection, type SeasonPart } from "@/lib/tmdb/season-parts";
 
 import { episodeRange } from "./episodes";
 
@@ -14,6 +14,8 @@ export type EpisodeOptions = {
   // Display-only seasons (기수) of a single-season anime, and the one shown.
   parts: SeasonPart[] | null;
   part: SeasonPart | null;
+  // Sub-parts ("Part 1", "Part 2") of the shown 기수, when it has them.
+  sections: PartSection[] | null;
 };
 
 // Display-only seasons for a single-season TMDB anime, when TMDB has a
@@ -59,7 +61,7 @@ export async function getEpisodeOptions(
   requestedSeason?: number,
   requestedPart?: number,
 ): Promise<EpisodeOptions> {
-  const none = { parts: null, part: null };
+  const none = { parts: null, part: null, sections: null };
   if (content.kind === "movie" || content.episode_count === null) {
     return { seasons: [], season: null, episodes: null, ...none };
   }
@@ -95,6 +97,7 @@ export async function getEpisodeOptions(
       episodes: episodes.filter((e) => e >= part.start && e <= part.end),
       parts,
       part,
+      sections: sectionsOf(content.tmdb_id, part),
     };
   }
   return { seasons, season, episodes, ...none };

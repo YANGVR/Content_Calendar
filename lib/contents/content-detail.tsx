@@ -148,6 +148,7 @@ export function ContentDetail({
             watchedEpisodes={watchedEpisodes}
             episodeOffset={options.part ? options.part.start - 1 : 0}
             part={options.part?.number}
+            sections={options.sections}
             partnerName={partnerName}
             togetherByDefault={together}
           />

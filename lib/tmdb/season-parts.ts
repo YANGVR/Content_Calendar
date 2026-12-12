@@ -16,6 +16,34 @@ export const MANUAL_PARTS: Record<number, SeasonPart[]> = {
   ],
 };
 
+// Sub-parts of a 기수 (e.g. "Part 1" and "Part 2", two cours of one season),
+// for the episode picker. Keyed by TMDB series id, then 기수 number; ranges are
+// TMDB's own episode numbers and cover the whole 기수.
+export type PartSection = { label: string; start: number; end: number };
+
+export const PART_SECTIONS: Record<number, Record<number, PartSection[]>> = {
+  // Re:Zero 2기 aired as two cours, 2020-07-08 to 2020-09-30 (13 episodes)
+  // and 2021-01-06 to 2021-03-24 (12 episodes).
+  65942: {
+    2: [
+      { label: "Part 1", start: 26, end: 38 },
+      { label: "Part 2", start: 39, end: 50 },
+    ],
+  },
+};
+
+// The sections of a 기수 when they exactly cover it; null otherwise.
+export function sectionsOf(seriesId: number, part: SeasonPart) {
+  const sections = PART_SECTIONS[seriesId]?.[part.number];
+  if (!sections || sections.length < 2) return null;
+  let next = part.start;
+  for (const section of sections) {
+    if (section.start !== next) return null;
+    next = section.end + 1;
+  }
+  return next - 1 === part.end ? sections : null;
+}
+
 type GroupEpisode = { season_number: number; episode_number: number };
 type Group = { order: number; episodes: GroupEpisode[] };
 

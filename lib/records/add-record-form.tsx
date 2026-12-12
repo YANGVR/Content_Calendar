@@ -9,6 +9,8 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 
 import type { RecordFormState } from "./actions";
 import { DateField } from "./date-field";
+import type { PartSection } from "@/lib/tmdb/season-parts";
+
 import { EpisodePicker } from "./episode-picker";
 
 export function AddRecordForm({
@@ -19,6 +21,7 @@ export function AddRecordForm({
   watchedEpisodes,
   episodeOffset = 0,
   part,
+  sections,
   partnerName,
   togetherByDefault = false,
 }: {
@@ -33,6 +36,8 @@ export function AddRecordForm({
   episodeOffset?: number;
   // Display-only part (기수) being shown, sent back for validation.
   part?: number;
+  // Sub-parts of the shown 기수, grouping the episode checkboxes.
+  sections?: PartSection[] | null;
   // Set when the user has a partner; offers recording it for both.
   partnerName?: string;
   togetherByDefault?: boolean;
@@ -60,6 +65,7 @@ export function AddRecordForm({
             episodes={episodes}
             watched={watched}
             offset={episodeOffset}
+            sections={sections ?? null}
           />
         )}
         <DateField key={`date-${state.savedAt ?? 0}`} defaultDate={today} />

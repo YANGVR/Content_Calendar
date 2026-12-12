@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { MANUAL_PARTS, partEpisodeLabel, partsFromGroup } from "./season-parts";
+import {
+  MANUAL_PARTS,
+  PART_SECTIONS,
+  partEpisodeLabel,
+  partsFromGroup,
+  sectionsOf,
+} from "./season-parts";
 
 const ep = (n: number, season = 1) => ({ season_number: season, episode_number: n });
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => ep(a + i));
@@ -57,5 +63,34 @@ describe("MANUAL_PARTS", () => {
 
   it("전생 귀족 25화는 3기 1화로 표시한다", () => {
     expect(partEpisodeLabel(MANUAL_PARTS[237150], 25)).toBe("3기 1화");
+  });
+});
+
+describe("sectionsOf", () => {
+  it("리제로 2기는 방영 쿨에 따라 Part 1(2기 1～13화)과 Part 2(14～25화)로 나눈다", () => {
+    const sections = sectionsOf(65942, { number: 2, start: 26, end: 50 });
+    expect(sections).toEqual([
+      { label: "Part 1", start: 26, end: 38 },
+      { label: "Part 2", start: 39, end: 50 },
+    ]);
+    // Part 1 is 2기 1～13화, Part 2 is 2기 14～25화.
+    expect(sections && [38 - 25, 39 - 25, 50 - 25]).toEqual([13, 14, 25]);
+  });
+
+  it("기수 범위를 정확히 덮지 못하면 쓰지 않는다", () => {
+    expect(sectionsOf(65942, { number: 2, start: 26, end: 49 })).toBeNull();
+    expect(sectionsOf(65942, { number: 2, start: 27, end: 50 })).toBeNull();
+    expect(sectionsOf(65942, { number: 1, start: 1, end: 25 })).toBeNull();
+    expect(sectionsOf(1, { number: 2, start: 26, end: 50 })).toBeNull();
+  });
+
+  it("적어 둔 파트는 서로 겹치거나 비지 않고 이어진다", () => {
+    for (const byPart of Object.values(PART_SECTIONS)) {
+      for (const sections of Object.values(byPart)) {
+        for (let i = 1; i < sections.length; i++) {
+          expect(sections[i].start).toBe(sections[i - 1].end + 1);
+        }
+      }
+    }
   });
 });
