@@ -65,7 +65,7 @@ export default async function ContentsPage({ searchParams }: PageProps<"/content
   );
 
   const rows = (list: ContentWithRecords[]) => (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col gap-2">
       {list.map((content) => (
         <ContentRow
           key={content.id}
@@ -214,7 +214,7 @@ function ContentRow({
   href: string;
 }) {
   return (
-    <li className="flex items-center gap-2">
+    <li className="flex items-center gap-2 rounded-lg border has-[>button]:pr-3">
       <Link
         href={href}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted"

@@ -40,9 +40,9 @@ export function WishList({
     );
   }
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col gap-2">
       {contents.map((content) => (
-        <li key={content.id}>
+        <li key={content.id} className="rounded-lg border">
           <Link
             href={hrefFor(content)}
             className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted"
