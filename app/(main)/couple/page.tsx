@@ -26,6 +26,7 @@ import { getContentParts } from "@/lib/records/episode-options";
 import { groupByPeriod } from "@/lib/records/period";
 import type { WatchRecord } from "@/lib/records/queries";
 import { RecordItem } from "@/lib/records/record-item";
+import { latestRecordHref } from "@/lib/records/record-href";
 import { RecordsCalendar } from "@/lib/records/records-calendar";
 import { withTogether } from "@/lib/records/together";
 import { partEpisodeLabel } from "@/lib/tmdb/season-parts";
@@ -166,6 +167,10 @@ async function CoupleSpace({
     })),
   );
   const partsById = new Map(contents.map((c) => [c.content.id, c.parts]));
+  // A row opens on the 기수 or season watched together last.
+  const hrefById = new Map(
+    contents.map((c) => [c.content.id, latestRecordHref(c.content, c.records, c.parts)]),
+  );
   const episodeTexts: Record<string, string> = {};
   for (const r of records) {
     const parts = partsById.get(r.content_id);
@@ -285,7 +290,7 @@ async function CoupleSpace({
             {shownContents.map(({ content, progresses }) => (
               <li key={content.id}>
                 <Link
-                  href={withTogether(`/contents/${content.id}`)}
+                  href={withTogether(hrefById.get(content.id) ?? `/contents/${content.id}`)}
                   className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted"
                 >
                   <Thumbnail src={contentImageSrc(content, imageUrls)} alt={content.title} />

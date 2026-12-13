@@ -25,6 +25,8 @@ import {
 import { groupByLastWatchedYear } from "@/lib/contents/sort";
 import { Thumbnail } from "@/lib/contents/thumbnail";
 import { contentProgressLabels } from "@/lib/records/content-progress";
+import { getContentParts } from "@/lib/records/episode-options";
+import { latestRecordHref } from "@/lib/records/record-href";
 import { listMyWishes } from "@/lib/wishes/queries";
 import { WishList } from "@/lib/wishes/wish-list";
 
@@ -40,6 +42,15 @@ export default async function ContentsPage({ searchParams }: PageProps<"/content
   const contents = kind ? all.filter((c) => c.kind === kind) : all;
   const imageUrls = await signImageUrls(
     [...contents, ...wishes].map((c) => c.image_path),
+  );
+  // A row opens on the 기수 or season watched last.
+  const hrefById = new Map(
+    await Promise.all(
+      contents.map(
+        async (c) =>
+          [c.id, latestRecordHref(c, c.watch_records, await getContentParts(c))] as const,
+      ),
+    ),
   );
   const yearGroups = byYear ? groupByLastWatchedYear(contents) : [];
   const shownGroups = pickedYear
@@ -61,6 +72,7 @@ export default async function ContentsPage({ searchParams }: PageProps<"/content
           content={content}
           imageSrc={contentImageSrc(content, imageUrls)}
           progresses={progressById.get(content.id) ?? []}
+          href={hrefById.get(content.id) ?? `/contents/${content.id}`}
         />
       ))}
     </ul>
@@ -194,15 +206,17 @@ function ContentRow({
   content,
   imageSrc,
   progresses,
+  href,
 }: {
   content: ContentWithRecords;
   imageSrc?: string;
   progresses: string[];
+  href: string;
 }) {
   return (
     <li className="flex items-center gap-2">
       <Link
-        href={`/contents/${content.id}`}
+        href={href}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted"
       >
         <Thumbnail src={imageSrc} alt={content.title} />
