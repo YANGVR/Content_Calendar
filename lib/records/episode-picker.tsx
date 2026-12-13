@@ -8,6 +8,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import type { PartSection } from "@/lib/tmdb/season-parts";
 
+// The green check laid over a checkbox-sized box; clicks pass through it.
+function WatchedMark() {
+  return (
+    <CheckIcon
+      aria-hidden
+      className="pointer-events-none absolute inset-0 m-auto size-3.5 text-emerald-600"
+    />
+  );
+}
+
 // Episode checkboxes with a select-all toggle. Submits the checked episodes
 // as repeated "episodes" fields.
 export function EpisodePicker({
@@ -51,28 +61,27 @@ export function EpisodePicker({
       <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
         {list.map((episode) => (
           <Field key={episode} orientation="horizontal" className="w-auto">
-            <Checkbox
-              id={`episode-${episode}`}
-              name="episodes"
-              value={String(episode)}
-              checked={selected.has(episode)}
-              onCheckedChange={(checked) => toggle(episode, checked === true)}
-            />
+            {/* A recorded episode shows a green check inside its box until it is picked again. */}
+            <span className="relative flex">
+              <Checkbox
+                id={`episode-${episode}`}
+                name="episodes"
+                value={String(episode)}
+                checked={selected.has(episode)}
+                onCheckedChange={(checked) => toggle(episode, checked === true)}
+              />
+              {watched.has(episode) && !selected.has(episode) && <WatchedMark />}
+            </span>
             <FieldLabel
               htmlFor={`episode-${episode}`}
               className={
                 watched.has(episode)
-                  ? "gap-1 font-semibold whitespace-nowrap"
+                  ? "font-semibold whitespace-nowrap"
                   : "font-normal whitespace-nowrap text-muted-foreground"
               }
             >
               {episode - base}화
-              {watched.has(episode) && (
-                <>
-                  <CheckIcon aria-hidden className="size-3.5 text-emerald-600" />
-                  <span className="sr-only">(이미 기록함)</span>
-                </>
-              )}
+              {watched.has(episode) && <span className="sr-only">(이미 기록함)</span>}
             </FieldLabel>
           </Field>
         ))}
@@ -95,8 +104,10 @@ export function EpisodePicker({
         </Button>
       </div>
       {watched.size > 0 && (
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          <CheckIcon aria-hidden className="size-3.5 text-emerald-600" />
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="relative flex size-4 rounded-[4px] border border-input">
+            <WatchedMark />
+          </span>
           표시된 회차는 이미 기록했어요.
         </p>
       )}
